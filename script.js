@@ -1,7 +1,12 @@
+
 // ==========================================
 // منصة التفوق التعليمية
 // بنك أسئلة الأعداد المركبة والدوال
 // ==========================================
+
+// رابط Google Sheets
+const GOOGLE_SHEET_URL =
+  "https://script.google.com/macros/s/AKfycbwA9P_W5rq9xMhO952ue8AdMRUPdWPlIf6ZFR35JhkX44CO9zlve0kwmvW7fKKUHEPB/exec";
 
 const questions = [
 
@@ -231,7 +236,6 @@ function renderQuestion() {
   container.innerHTML = "";
 
   q.o.forEach((option, index) => {
-
     const label = document.createElement("label");
 
     label.className = "option";
@@ -340,11 +344,8 @@ function calculateResult() {
   );
 
   document.getElementById("resultName").textContent = student;
-
   document.getElementById("scoreValue").textContent = correct;
-
   document.getElementById("correctCount").textContent = correct;
-
   document.getElementById("wrongCount").textContent = wrong;
 
   document.getElementById("percentage").textContent =
@@ -364,22 +365,26 @@ function calculateResult() {
 
   document.getElementById("resultMessage").textContent = message;
 
-  saveResult({
+  const result = {
     name: student,
     score: correct,
     total: questions.length,
     percentage: percentage,
     date: new Date().toLocaleString("ar-EG")
-  });
+  };
+
+  saveResult(result);
 
   showPage("resultPage");
 }
 
 // ==========================================
-// حفظ النتائج محلياً
+// حفظ النتائج محلياً وإرسالها إلى Google Sheets
 // ==========================================
 
 function saveResult(result) {
+
+  // أولاً: حفظ النتيجة على المتصفح
   let results = JSON.parse(
     localStorage.getItem("excellenceResults") || "[]"
   );
@@ -390,6 +395,22 @@ function saveResult(result) {
     "excellenceResults",
     JSON.stringify(results)
   );
+
+  // ثانياً: إرسال النتيجة إلى Google Sheets
+  fetch(GOOGLE_SHEET_URL, {
+    method: "POST",
+    mode: "no-cors",
+    headers: {
+      "Content-Type": "text/plain;charset=utf-8"
+    },
+    body: JSON.stringify(result)
+  })
+  .then(() => {
+    console.log("تم إرسال طلب حفظ النتيجة إلى Google Sheets");
+  })
+  .catch(error => {
+    console.error("تعذر إرسال النتيجة إلى Google Sheets:", error);
+  });
 }
 
 // ==========================================
@@ -402,7 +423,6 @@ function showReview() {
   container.innerHTML = "";
 
   questions.forEach((q, index) => {
-
     const isCorrect = answers[index] === q.a;
 
     const item = document.createElement("div");
@@ -556,7 +576,7 @@ function exportResults() {
 }
 
 // ==========================================
-// مسح النتائج
+// مسح النتائج المحلية
 // ==========================================
 
 function clearResults() {
